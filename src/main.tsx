@@ -13,6 +13,39 @@ const blank = (): Data => ({ company: '', city: '', phone: '', items: [{ name: '
 const flow: Status[] = ['quoted', 'confirmed', 'production', 'ready', 'dispatched', 'delivered'];
 const labels: Record<Status, string> = { quoted: 'Quoted', confirmed: 'Confirmed', production: 'In Production', ready: 'Ready', dispatched: 'Dispatched', delivered: 'Delivered' };
 
+function QuoteDoc({ q, onCopy, onNew }: { q: Quote; onCopy: () => void; onNew: () => void }) {
+  const d = q.data;
+  const sub = d.items.reduce((s, i) => s + Math.round(i.qty * i.rate), 0);
+  const tax = Math.round(sub * d.taxPct / 100);
+  useEffect(() => {
+    const items = d.items.slice(0, 3).map(i => `${i.name} x${i.qty}`).join(', ') + (d.items.length > 3 ? ` and ${d.items.length - 3} more` : '');
+    document.title = `${d.company} - ${items}`.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 150);
+    return () => { document.title = 'MITEC Quotation'; };
+  }, [q]);
+  return <>
+    <div className="noprint actions">
+      <button className="on" onClick={() => window.print()}>Download PDF / Print</button>
+      <button onClick={onCopy}>Copy as new</button><button onClick={onNew}>New quotation</button>
+    </div>
+    <article className="doc">
+      <div className="doc-client">{d.company}</div>
+      <div className="doc-head">
+        <div><h1>MITEC ENGINEERING</h1><i>Designing THE Future Today</i><p>Plot #71A, Shaan Chowrangi, Karachi<br />Phone: 0336-1080070</p></div>
+        <div><h2>QUOTATION</h2><dl><dt>Quotation #</dt><dd>{q.id}</dd><dt>Date</dt><dd>{q.date}</dd><dt>Valid until</dt><dd>{q.valid_until}</dd><dt>Prepared by</dt><dd>Noman Ayaz</dd></dl></div>
+      </div>
+      <div className="bill"><h3>BILL TO</h3><b>{d.company}</b>{d.city && <div>{d.city}</div>}{d.phone && <div>{d.phone}</div>}</div>
+      <table><thead><tr><th>#</th><th>DESCRIPTION</th><th>QTY</th><th>RATE</th><th>AMOUNT</th></tr></thead>
+        <tbody>{d.items.map((i, n) => <tr key={n}><td>{n + 1}</td><td>{image(i.name) && <img src={image(i.name)} alt="" />}{i.name}</td><td>{i.qty}</td><td>{rs(i.rate)}</td><td>{rs(i.qty * i.rate)}</td></tr>)}</tbody></table>
+      <div className="sums"><span>Subtotal</span><span>{rs(sub)}</span>
+        {tax > 0 && <><span>Sales tax ({d.taxPct}%)</span><span>{rs(tax)}</span></>}
+        {d.delivery > 0 && <><span>Delivery</span><span>{rs(d.delivery)}</span></>}
+        <b>TOTAL</b><b>{rs(sub + tax + d.delivery)}</b></div>
+      <div className="terms"><h3>TERMS AND CONDITIONS</h3><p>{d.notes}</p></div>
+      <footer>If you have any questions concerning this quotation, contact Noman Ayaz, 0336-1080070.<br /><b>THANK YOU FOR YOUR BUSINESS!</b></footer>
+    </article>
+  </>;
+}
+
 function App({ logout }: { logout: () => void }) {
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') ?? 'light');
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('theme', theme); }, [theme]);
@@ -35,6 +68,7 @@ function App({ logout }: { logout: () => void }) {
   const setItem = (n: number, p: object) => set({ items: form.items.map((it, i) => i === n ? { ...it, ...p } : it) });
   const priceOf = (name: string) => fixedPrices[name] ?? quotes.flatMap(q => q.data.items).find(i => i.name === name)?.rate ?? 0;
   const [tab, setTab] = useState<'home' | 'new' | 'orders'>('home');
+  const [step, setStep] = useState<'pick' | 'details'>('pick');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [custom, setCustom] = useState({ type: 'Rack', size: '', detail: '', rate: '' });
@@ -54,7 +88,7 @@ function App({ logout }: { logout: () => void }) {
     return s + Math.round(s * q.data.taxPct / 100) + q.data.delivery;
   };
   const open = (q: Quote) => { setSaved(q); setTab('new'); };
-  const fresh = () => { setSaved(null); setForm(blank()); setTab('new'); };
+  const fresh = () => { setSaved(null); setForm(blank()); setStep('pick'); setError(''); setTab('new'); window.scrollTo(0, 0); };
   const orderList = (rows: Quote[]) => rows.length === 0 ? <p>No records yet.</p> : <div className="scroll"><table>
     <thead><tr><th>#</th><th>Customer</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
     <tbody>{rows.map(q => <tr key={q.id}>
@@ -101,7 +135,7 @@ function App({ logout }: { logout: () => void }) {
       {orderList(quotes.filter(q => (filter === 'all' || q.status === filter) && `${q.id} ${q.data.company}`.toLowerCase().includes(search.toLowerCase())))}
     </>}
     {tab === 'new' && <>
-    {!locked && <section className="noprint"><div className="full">
+    {!locked && step === 'pick' && <section className="noprint"><div className="full">
       <h3>1. Click a product to add it</h3>
       <div className="grid">{products.map(p => <button type="button" key={p} className="product" onClick={() => add({ name: p, qty: 1, rate: priceOf(p) })}>
         {image(p) && <img src={image(p)} alt="" />}<span>{p}</span><small>{priceOf(p) ? rs(priceOf(p)) : 'Enter price'}</small></button>)}</div>
@@ -113,12 +147,15 @@ function App({ logout }: { logout: () => void }) {
         <input type="number" min="1" placeholder="Price (Rs)" value={custom.rate} onChange={e => setCustom({ ...custom, rate: e.target.value })} />
         <button type="button" onClick={addCustom}>Add custom</button>
       </div>
-      <h3>2. Check customer and items, then save</h3>
+      <div className="sticky"><b>{form.items.filter(i => i.name).length} item(s) selected</b>
+        <button type="button" className="on" onClick={() => { setStep('details'); window.scrollTo(0, 0); }}>Continue to quotation →</button></div>
     </div></section>}
-    <form onSubmit={submit}>
+    {saved && <QuoteDoc q={saved} onNew={fresh} onCopy={() => { setForm(saved.data); setSaved(null); setStep('details'); }} />}
+    {!locked && step === 'details' && <form onSubmit={submit}>
+      <button type="button" onClick={() => setStep('pick')}>← Add more products</button>
       <header>
         <div><h1>MITEC ENGINEERING</h1><p>Designing THE Future Today<br />Plot #71A, Shaan Chowrangi, Karachi<br />0336-1080070</p></div>
-        <div><h2>Quotation</h2><p>Date: {saved?.date ?? day()}<br />Quotation #: {saved?.id ?? 'assigned on save'}<br />Valid until: {saved?.valid_until ?? day(10)}<br />Prepared by: Noman Ayaz</p></div>
+        <div><h2>Quotation</h2><p>Date: {day()}<br />Quotation #: assigned on save<br />Valid until: {day(10)}<br />Prepared by: Noman Ayaz</p></div>
       </header>
       <section>{text('company', 'Bill to (company)')}{text('city', 'City')}{text('phone', 'Phone')}</section>
       <table><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th><th className="noprint" /></tr></thead>
@@ -141,7 +178,7 @@ function App({ logout }: { logout: () => void }) {
           <button type="button" onClick={() => window.print()}>Print / PDF</button>
           <button type="button" onClick={() => { fresh(); }}>New quotation</button></>}
       </div>
-    </form>
+    </form>}
     </>}
   </main>;
 }
