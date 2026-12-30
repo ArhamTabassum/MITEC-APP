@@ -1,6 +1,6 @@
 import { FormEvent, StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Data, Item, Quote, Status, db, list, remove, save, setStatus } from './store';
+import { Data, Item, Quote, Status, db, list, remove, save, setStatus, update } from './store';
 import { products, image } from './products';
 import { fixedPrices } from './prices';
 import './style.css';
@@ -17,25 +17,29 @@ const terms = (d: Data) => d.advancePct == null ? d.notes :
   `${d.advancePct}% payment after the confirmation of order${d.advancePct < 100 ? ', remaining before the complete delivery' : ''}. Delivery time approx. ${d.deliveryTime}. All products will be guaranteed.`;
 const LIMIT = 10 * 60 * 1000;
 
-function QuoteDoc({ q, onCopy, onNew }: { q: Quote; onCopy: () => void; onNew: () => void }) {
-  const d = q.data;
+function QuoteDoc({ q, onEdit, onCopy, onNew }: { q: Quote; onEdit: () => void; onCopy: () => void; onNew: () => void }) {
+  const history = q.history ?? [];
+  const [ver, setVer] = useState(history.length);
+  const view = history[ver] ?? q;
+  const d = view.data;
+  const revName = (n: number) => n ? `Revision ${n}` : 'Original';
   const sub = d.items.reduce((s, i) => s + Math.round(i.qty * i.rate), 0);
   const tax = Math.round(sub * d.taxPct / 100);
   useEffect(() => {
     const items = d.items.slice(0, 3).map(i => `${i.name} x${i.qty}`).join(', ') + (d.items.length > 3 ? ` and ${d.items.length - 3} more` : '');
-    document.title = `${d.company} - ${items}`.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 150);
+    document.title = `${d.company} - ${items}${ver ? ` - Rev ${ver}` : ''}`.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 150);
     return () => { document.title = 'MITEC Quotation'; };
-  }, [q]);
+  }, [q, ver]);
   return <>
     <div className="noprint actions">
       <button className="on" onClick={() => window.print()}>Download PDF / Print</button>
-      <button onClick={onCopy}>Copy as new</button><button onClick={onNew}>New quotation</button>
+      {ver === history.length && <button onClick={onEdit}>Edit quotation</button>}<button onClick={onCopy}>Copy as new</button><button onClick={onNew}>New quotation</button>
     </div>
     <article className="doc">
       <div className="doc-client">{d.company}</div>
       <div className="doc-head">
         <div><h1>MITEC ENGINEERING</h1><i>Designing THE Future Today</i><p>Plot #71A, Shaan Chowrangi, Karachi<br /><b>Phone:</b> 0336-1080070</p></div>
-        <div><h2>QUOTATION</h2><dl><dt>Quotation #:</dt><dd>{q.id}</dd><dt>Date:</dt><dd>{q.date}</dd><dt>Valid until:</dt><dd>{q.valid_until}</dd><dt>Prepared by:</dt><dd>Noman Ayaz</dd></dl></div>
+        <div><h2>QUOTATION</h2><dl><dt>Quotation #:</dt><dd>{q.id}{ver ? ` (Rev ${ver})` : ''}</dd><dt>Date:</dt><dd>{view.date}</dd><dt>Valid until:</dt><dd>{view.valid_until}</dd><dt>Prepared by:</dt><dd>Noman Ayaz</dd></dl></div>
       </div>
       <div className="bill"><h3>BILL TO</h3><div><b>Company Name:</b> {d.company}</div>{d.city && <div><b>City:</b> {d.city}</div>}{d.phone && <div><b>Phone:</b> {d.phone}</div>}</div>
       <table><thead><tr><th>#</th><th>DESCRIPTION</th><th>QTY</th><th>RATE</th><th>AMOUNT</th></tr></thead>
@@ -47,6 +51,14 @@ function QuoteDoc({ q, onCopy, onNew }: { q: Quote; onCopy: () => void; onNew: (
       <div className="terms"><h3>TERMS AND CONDITIONS</h3><p>{terms(d)}</p></div>
       <footer>If you have any questions concerning this quotation, contact Noman Ayaz, 0336-1080070.<br /><b>THANK YOU FOR YOUR BUSINESS!</b></footer>
     </article>
+    {history.length > 0 && <div className="noprint scroll"><h3>Version history</h3><table>
+      <thead><tr><th>Version</th><th>Date</th><th>Total</th><th>Action</th></tr></thead>
+      <tbody>{[...history, q].map((v, n) => {
+        const s = v.data.items.reduce((t, i) => t + Math.round(i.qty * i.rate), 0);
+        return <tr key={n}><td>{revName(n)}{n === history.length ? ' (current)' : ''}</td><td>{v.date}</td>
+          <td>{rs(s + Math.round(s * v.data.taxPct / 100) + v.data.delivery)}</td>
+          <td><button className={n === ver ? 'on' : ''} onClick={() => { setVer(n); window.scrollTo(0, 0); }}>View</button></td></tr>;
+      }).reverse()}</tbody></table></div>}
   </>;
 }
 
@@ -73,6 +85,7 @@ function App({ logout }: { logout: () => void }) {
   const priceOf = (name: string) => fixedPrices[name] ?? quotes.flatMap(q => q.data.items).find(i => i.name === name)?.rate ?? 0;
   const [tab, setTab] = useState<'home' | 'new' | 'orders'>('home');
   const [step, setStep] = useState<'pick' | 'details'>('pick');
+  const [editing, setEditing] = useState<Quote | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [custom, setCustom] = useState({ type: 'Rack', size: '', detail: '', rate: '' });
@@ -91,12 +104,12 @@ function App({ logout }: { logout: () => void }) {
     const s = q.data.items.reduce((t, i) => t + Math.round(i.qty * i.rate), 0);
     return s + Math.round(s * q.data.taxPct / 100) + q.data.delivery;
   };
-  const open = (q: Quote) => { setSaved(q); setTab('new'); };
-  const fresh = () => { setSaved(null); setForm(blank()); setStep('pick'); setError(''); setTab('new'); window.scrollTo(0, 0); };
+  const open = (q: Quote) => { setEditing(null); setSaved(q); setTab('new'); };
+  const fresh = () => { setEditing(null); setSaved(null); setForm(blank()); setStep('pick'); setError(''); setTab('new'); window.scrollTo(0, 0); };
   const orderList = (rows: Quote[]) => rows.length === 0 ? <p>No records yet.</p> : <div className="scroll"><table>
     <thead><tr><th>#</th><th>Customer</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
     <tbody>{rows.map(q => <tr key={q.id}>
-      <td><button onClick={() => open(q)}>#{q.id}</button></td><td>{q.data.company}</td><td>{q.date}</td><td>{rs(amount(q))}</td>
+      <td><button onClick={() => open(q)}>#{q.id}{q.history?.length ? ` · Rev ${q.history.length}` : ''}</button></td><td>{q.data.company}</td><td>{q.date}</td><td>{rs(amount(q))}</td>
       <td><span className={'badge ' + q.status}>{labels[q.status]}</span></td>
       <td><select value={q.status} disabled={busy} aria-label={`Change status of #${q.id}`} onChange={e => {
         const next = e.target.value as Status;
@@ -106,7 +119,13 @@ function App({ logout }: { logout: () => void }) {
         if (window.confirm(`Delete #${q.id} (${q.data.company}) permanently? This cannot be undone.`)) run(async () => { await remove(q.id); if (saved?.id === q.id) setSaved(null); });
       }}>Delete</button></td>
     </tr>)}</tbody></table></div>;
-  const submit = (e: FormEvent) => { e.preventDefault(); run(async () => setSaved(await save({ date: day(), valid_until: day(10), data: form }))); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (editing && editing.status !== 'quoted' && !window.confirm('This order is already confirmed or further. Save the changes anyway?')) return;
+    run(async () => {
+      const next = { date: day(), valid_until: day(10), data: form };
+      setSaved(editing ? await update(editing.id, next) : await save(next));
+      setEditing(null); window.scrollTo(0, 0);
+    });
+  };
   const text = (k: 'company' | 'city' | 'phone', label: string) =>
     <label>{label}<input required={k === 'company'} disabled={locked} value={d[k]} onChange={e => set({ [k]: e.target.value })} /></label>;
   const num = (value: number, on: (n: number) => void, min = 0, step = 'any') =>
@@ -164,12 +183,15 @@ function App({ logout }: { logout: () => void }) {
         </div>)}
         <button type="button" className="on" disabled={!form.items.some(i => i.name)} onClick={() => { setStep('details'); window.scrollTo(0, 0); }}>Continue to quotation →</button></div>
     </div></section>}
-    {saved && <QuoteDoc q={saved} onNew={fresh} onCopy={() => { setForm({ ...saved.data, advancePct: saved.data.advancePct ?? 70, deliveryTime: saved.data.deliveryTime ?? '2 weeks' }); setSaved(null); setStep('details'); }} />}
+    {saved && <QuoteDoc key={`${saved.id}-${saved.history?.length ?? 0}`} q={saved} onNew={fresh}
+      onEdit={() => { setForm({ ...saved.data, advancePct: saved.data.advancePct ?? 70, deliveryTime: saved.data.deliveryTime ?? '2 weeks' }); setEditing(saved); setSaved(null); setStep('details'); setError(''); }} onCopy={() => { setForm({ ...saved.data, advancePct: saved.data.advancePct ?? 70, deliveryTime: saved.data.deliveryTime ?? '2 weeks' }); setEditing(null); setSaved(null); setStep('details'); }} />}
     {!locked && step === 'details' && <form onSubmit={submit}>
       <button type="button" onClick={() => setStep('pick')}>← Add more products</button>
+      {editing && <><p className="warn">Editing quotation #{editing.id}. The current version will be kept in history.</p>
+        <button type="button" onClick={() => { setSaved(editing); setEditing(null); setForm(blank()); }}>Cancel edit</button></>}
       <header>
         <div><h1>MITEC ENGINEERING</h1><p>Designing THE Future Today<br />Plot #71A, Shaan Chowrangi, Karachi<br />0336-1080070</p></div>
-        <div><h2>Quotation</h2><p>Date: {day()}<br />Quotation #: assigned on save<br />Valid until: {day(10)}<br />Prepared by: Noman Ayaz</p></div>
+        <div><h2>Quotation</h2><p>Date: {day()}<br />Quotation #: {editing?.id ?? 'assigned on save'}<br />Valid until: {day(10)}<br />Prepared by: Noman Ayaz</p></div>
       </header>
       <section>{text('company', 'Bill to (company)')}{text('city', 'City')}{text('phone', 'Phone')}</section>
       <table><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th><th className="noprint" /></tr></thead>
@@ -190,7 +212,7 @@ function App({ logout }: { logout: () => void }) {
       <p>{terms(form)}</p>
       <p>Questions: Noman Ayaz, 0336-1080070. <b>Thank you for your business!</b></p>
       <div className="noprint">
-        {!locked ? <button disabled={busy}>Save quotation</button> : <>
+        {!locked ? <button disabled={busy}>{editing ? 'Save changes' : 'Save quotation'}</button> : <>
           <button type="button" onClick={() => window.print()}>Print / PDF</button>
           <button type="button" onClick={() => { fresh(); }}>New quotation</button></>}
       </div>

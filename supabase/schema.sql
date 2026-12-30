@@ -12,7 +12,8 @@ create table quotes (
   data jsonb not null check (jsonb_typeof(data->'items') = 'array' and pg_column_size(data) < 100000),
   status text not null default 'quoted' check (status in ('quoted','confirmed','production','ready','dispatched','delivered')),
   created_at timestamptz not null default now(),
-  owner uuid not null default auth.uid() references auth.users
+  owner uuid not null default auth.uid() references auth.users,
+  history jsonb not null default '[]'
 );
 alter table quotes enable row level security;
 create policy own_quotes on quotes for all to authenticated
@@ -20,7 +21,18 @@ create policy own_quotes on quotes for all to authenticated
 revoke all on quotes from anon, authenticated;
 grant select, delete on quotes to authenticated;
 grant insert (date, valid_until, data) on quotes to authenticated;
-grant update (status) on quotes to authenticated;
+grant update (status, date, valid_until, data) on quotes to authenticated;
+
+-- Every edit keeps the previous version; the app cannot write history itself.
+create function keep_history() returns trigger language plpgsql as $$
+begin
+  new.history := old.history;
+  if new.data is distinct from old.data or new.date is distinct from old.date then
+    new.history := old.history || jsonb_build_array(jsonb_build_object('date', old.date, 'valid_until', old.valid_until, 'data', old.data));
+  end if;
+  return new;
+end $$;
+create trigger quotes_history before update on quotes for each row execute function keep_history();
 
 -- After creating a user (Authentication > Users), allow them:
 -- insert into staff select id from auth.users where email = 'you@example.com';
