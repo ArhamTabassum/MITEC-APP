@@ -178,3 +178,29 @@ nav button.on:nth-of-type(-n+3){background:var(--card);color:var(--a);border-top
 .cards .card small{display:block;grid-column:2;grid-row:2}
 .cards .card strong{grid-column:3;grid-row:1/3;font-size:24px}
 }
+
+/* Pipeline v2: conveyor belt, hover, tap and keyboard states */
+@media screen{
+.cards .card{cursor:pointer;transition:background .25s,transform .25s}
+.cards .card::after{pointer-events:none;height:8px;top:16px;border-radius:8px;background:repeating-linear-gradient(115deg,#fff6 0 5px,transparent 5px 14px) 0 0/31px 100%,linear-gradient(90deg,var(--c),var(--next));animation:belt 1.2s linear infinite}
+.cards .card::before{transition:transform .25s,background .25s,color .25s,box-shadow .25s}
+.cards .card:hover,.cards .card:focus-visible{transform:none;box-shadow:none;background:linear-gradient(transparent 20px,color-mix(in srgb,var(--c) 16%,transparent))}
+.cards .card:hover::before,.cards .card:focus-visible::before{background:var(--c);color:#fff;transform:scale(1.18);box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 30%,var(--card)),0 0 24px var(--c)}
+.cards .card:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.cards .card:active{transform:scale(.96)}
+/* "Open" hint shows where a click goes */
+.cards .card small::after{content:"Open \203A";display:block;margin-top:6px;font-weight:700;color:var(--text);opacity:0;transition:opacity .25s}
+.cards .card:hover small::after,.cards .card:focus-visible small::after{opacity:1}
+/* last stage is the finish line */
+.cards .delivered::before{content:"\2713";background:var(--c);color:#fff}
+}
+@keyframes belt{to{background-position:31px 0,0 0}}
+@keyframes beltdown{to{background-position:0 31px,0 0}}
+@media screen and (max-width:700px){
+.cards .card::after{top:50%;left:14px;width:8px;height:100%;background:repeating-linear-gradient(155deg,#fff6 0 5px,transparent 5px 14px) 0 0/100% 31px,linear-gradient(var(--c),var(--next));animation-name:beltdown}
+.cards .card:hover,.cards .card:focus-visible{background:linear-gradient(90deg,transparent 40px,color-mix(in srgb,var(--c) 16%,transparent))}
+.cards .card:hover::before,.cards .card:focus-visible::before{transform:none;box-shadow:none}
+.cards .card:active{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.cards .card small::after{display:none}
+.cards .card strong::after{content:"\203A";margin-left:12px;color:var(--c)}
+}
