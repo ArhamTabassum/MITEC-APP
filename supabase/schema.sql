@@ -11,12 +11,14 @@ create table quotes (
   valid_until date not null,
   data jsonb not null check (jsonb_typeof(data->'items') = 'array' and pg_column_size(data) < 100000),
   status text not null default 'quoted' check (status in ('quoted','confirmed','production','ready','dispatched','delivered')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  owner uuid not null default auth.uid() references auth.users
 );
 alter table quotes enable row level security;
-create policy staff_only on quotes for all to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy own_quotes on quotes for all to authenticated
+  using (public.is_staff() and owner = auth.uid()) with check (public.is_staff() and owner = auth.uid());
 revoke all on quotes from anon, authenticated;
-grant select on quotes to authenticated;
+grant select, delete on quotes to authenticated;
 grant insert (date, valid_until, data) on quotes to authenticated;
 grant update (status) on quotes to authenticated;
 

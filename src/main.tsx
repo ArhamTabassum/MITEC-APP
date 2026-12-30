@@ -1,6 +1,6 @@
 import { FormEvent, StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Data, Item, Quote, Status, db, list, save, setStatus } from './store';
+import { Data, Item, Quote, Status, db, list, remove, save, setStatus } from './store';
 import { products, image } from './products';
 import { fixedPrices } from './prices';
 import './style.css';
@@ -101,7 +101,10 @@ function App({ logout }: { logout: () => void }) {
       <td><select value={q.status} disabled={busy} aria-label={`Change status of #${q.id}`} onChange={e => {
         const next = e.target.value as Status;
         if (window.confirm(`Change #${q.id} from ${labels[q.status]} to ${labels[next]}?`)) run(() => setStatus(q.id, next));
-      }}>{flow.map(st => <option key={st} value={st}>{labels[st]}</option>)}</select></td>
+      }}>{flow.map(st => <option key={st} value={st}>{labels[st]}</option>)}</select>
+      <button type="button" className="danger" disabled={busy} onClick={() => {
+        if (window.confirm(`Delete #${q.id} (${q.data.company}) permanently? This cannot be undone.`)) run(async () => { await remove(q.id); if (saved?.id === q.id) setSaved(null); });
+      }}>Delete</button></td>
     </tr>)}</tbody></table></div>;
   const submit = (e: FormEvent) => { e.preventDefault(); run(async () => setSaved(await save({ date: day(), valid_until: day(10), data: form }))); };
   const text = (k: 'company' | 'city' | 'phone', label: string) =>

@@ -36,3 +36,12 @@ export async function setStatus(id: number, status: Status) {
   const { error } = await db.from('quotes').update({ status }).eq('id', id);
   if (error) throw error;
 }
+export async function remove(id: number) {
+  if (!db) {
+    localStorage.setItem('quotes', JSON.stringify(local().filter(q => q.id !== id)));
+    return;
+  }
+  const { data, error } = await db.from('quotes').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data.length) throw new Error('Order was not deleted.');
+}
