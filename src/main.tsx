@@ -8,10 +8,14 @@ import './style.css';
 const day = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toLocaleDateString('en-CA'); };
 const rs = (n: number) => 'Rs ' + Math.round(n).toLocaleString('en-PK');
 const blank = (): Data => ({ company: '', city: '', phone: '', items: [{ name: '', qty: 1, rate: 0 }], taxPct: 0, delivery: 0,
-  notes: '70% payment after the confirmation of order, remaining before the complete delivery. Delivery time approx. 2 weeks. All products will be guaranteed.' });
+  notes: '', advancePct: 70, deliveryTime: '2 weeks' });
 
 const flow: Status[] = ['quoted', 'confirmed', 'production', 'ready', 'dispatched', 'delivered'];
 const labels: Record<Status, string> = { quoted: 'Quoted', confirmed: 'Confirmed', production: 'In Production', ready: 'Ready', dispatched: 'Dispatched', delivered: 'Delivered' };
+
+const terms = (d: Data) => d.advancePct == null ? d.notes :
+  `${d.advancePct}% payment after the confirmation of order${d.advancePct < 100 ? ', remaining before the complete delivery' : ''}. Delivery time approx. ${d.deliveryTime}. All products will be guaranteed.`;
+const LIMIT = 10 * 60 * 1000;
 
 function QuoteDoc({ q, onCopy, onNew }: { q: Quote; onCopy: () => void; onNew: () => void }) {
   const d = q.data;
@@ -30,17 +34,17 @@ function QuoteDoc({ q, onCopy, onNew }: { q: Quote; onCopy: () => void; onNew: (
     <article className="doc">
       <div className="doc-client">{d.company}</div>
       <div className="doc-head">
-        <div><h1>MITEC ENGINEERING</h1><i>Designing THE Future Today</i><p>Plot #71A, Shaan Chowrangi, Karachi<br />Phone: 0336-1080070</p></div>
-        <div><h2>QUOTATION</h2><dl><dt>Quotation #</dt><dd>{q.id}</dd><dt>Date</dt><dd>{q.date}</dd><dt>Valid until</dt><dd>{q.valid_until}</dd><dt>Prepared by</dt><dd>Noman Ayaz</dd></dl></div>
+        <div><h1>MITEC ENGINEERING</h1><i>Designing THE Future Today</i><p>Plot #71A, Shaan Chowrangi, Karachi<br /><b>Phone:</b> 0336-1080070</p></div>
+        <div><h2>QUOTATION</h2><dl><dt>Quotation #:</dt><dd>{q.id}</dd><dt>Date:</dt><dd>{q.date}</dd><dt>Valid until:</dt><dd>{q.valid_until}</dd><dt>Prepared by:</dt><dd>Noman Ayaz</dd></dl></div>
       </div>
-      <div className="bill"><h3>BILL TO</h3><b>{d.company}</b>{d.city && <div>{d.city}</div>}{d.phone && <div>{d.phone}</div>}</div>
+      <div className="bill"><h3>BILL TO</h3><div><b>Company Name:</b> {d.company}</div>{d.city && <div><b>City:</b> {d.city}</div>}{d.phone && <div><b>Phone:</b> {d.phone}</div>}</div>
       <table><thead><tr><th>#</th><th>DESCRIPTION</th><th>QTY</th><th>RATE</th><th>AMOUNT</th></tr></thead>
         <tbody>{d.items.map((i, n) => <tr key={n}><td>{n + 1}</td><td>{image(i.name) && <img src={image(i.name)} alt="" />}{i.name}</td><td>{i.qty}</td><td>{rs(i.rate)}</td><td>{rs(i.qty * i.rate)}</td></tr>)}</tbody></table>
       <div className="sums"><span>Subtotal</span><span>{rs(sub)}</span>
         {tax > 0 && <><span>Sales tax ({d.taxPct}%)</span><span>{rs(tax)}</span></>}
         {d.delivery > 0 && <><span>Delivery</span><span>{rs(d.delivery)}</span></>}
         <b>TOTAL</b><b>{rs(sub + tax + d.delivery)}</b></div>
-      <div className="terms"><h3>TERMS AND CONDITIONS</h3><p>{d.notes}</p></div>
+      <div className="terms"><h3>TERMS AND CONDITIONS</h3><p>{terms(d)}</p></div>
       <footer>If you have any questions concerning this quotation, contact Noman Ayaz, 0336-1080070.<br /><b>THANK YOU FOR YOUR BUSINESS!</b></footer>
     </article>
   </>;
@@ -94,10 +98,13 @@ function App({ logout }: { logout: () => void }) {
     <tbody>{rows.map(q => <tr key={q.id}>
       <td><button onClick={() => open(q)}>#{q.id}</button></td><td>{q.data.company}</td><td>{q.date}</td><td>{rs(amount(q))}</td>
       <td><span className={'badge ' + q.status}>{labels[q.status]}</span></td>
-      <td>{q.status !== 'delivered' && <button disabled={busy} onClick={() => {
-        const next = flow[flow.indexOf(q.status) + 1];
-        if (window.confirm(`Move #${q.id} to ${labels[next]}? This cannot be undone.`)) run(() => setStatus(q.id, next));
-      }}>Move to {labels[flow[flow.indexOf(q.status) + 1]]}</button>}</td>
+      <td><select value="" disabled={busy} aria-label={`Change status of #${q.id}`} onChange={e => {
+        const next = e.target.value as Status;
+        if (window.confirm(`Change #${q.id} from ${labels[q.status]} to ${labels[next]}?`)) run(() => setStatus(q.id, next));
+      }}><option value="" disabled>Change status</option>
+        {flow.indexOf(q.status) < flow.length - 1 && <option value={flow[flow.indexOf(q.status) + 1]}>Move to {labels[flow[flow.indexOf(q.status) + 1]]}</option>}
+        {flow.indexOf(q.status) > 0 && <option value={flow[flow.indexOf(q.status) - 1]}>Back to {labels[flow[flow.indexOf(q.status) - 1]]}</option>}
+      </select></td>
     </tr>)}</tbody></table></div>;
   const submit = (e: FormEvent) => { e.preventDefault(); run(async () => setSaved(await save({ date: day(), valid_until: day(10), data: form }))); };
   const text = (k: 'company' | 'city' | 'phone', label: string) =>
@@ -131,8 +138,8 @@ function App({ logout }: { logout: () => void }) {
     </>}
     {tab === 'orders' && <>
       <div>{(['all', ...flow] as const).map(f => <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'All' : labels[f]}</button>)}
-        <input placeholder="Search customer or #" value={search} onChange={e => setSearch(e.target.value)} /></div>
-      {orderList(quotes.filter(q => (filter === 'all' || q.status === filter) && `${q.id} ${q.data.company}`.toLowerCase().includes(search.toLowerCase())))}
+        <input placeholder="Search name, phone or #" value={search} onChange={e => setSearch(e.target.value)} /></div>
+      {orderList(quotes.filter(q => (filter === 'all' || q.status === filter) && `${q.id} ${q.data.company} ${q.data.phone}`.toLowerCase().includes(search.toLowerCase())))}
     </>}
     {tab === 'new' && <>
     {!locked && step === 'pick' && <section className="noprint"><div className="full">
@@ -147,10 +154,17 @@ function App({ logout }: { logout: () => void }) {
         <input type="number" min="1" placeholder="Price (Rs)" value={custom.rate} onChange={e => setCustom({ ...custom, rate: e.target.value })} />
         <button type="button" onClick={addCustom}>Add custom</button>
       </div>
-      <div className="sticky"><b>{form.items.filter(i => i.name).length} item(s) selected</b>
-        <button type="button" className="on" onClick={() => { setStep('details'); window.scrollTo(0, 0); }}>Continue to quotation →</button></div>
+      <div className="sticky">
+        <b>{form.items.filter(i => i.name).length} item(s) selected</b>
+        {form.items.map((it, n) => it.name && <div className="picked" key={n}>
+          <span>{it.name}</span>
+          <button type="button" aria-label="Decrease" onClick={() => setItem(n, { qty: Math.max(1, it.qty - 1) })}>−</button><b>{it.qty}</b>
+          <button type="button" aria-label="Increase" onClick={() => setItem(n, { qty: it.qty + 1 })}>+</button>
+          <button type="button" onClick={() => { const rest = form.items.filter((_, i) => i !== n); set({ items: rest.length ? rest : blank().items }); }}>Remove</button>
+        </div>)}
+        <button type="button" className="on" disabled={!form.items.some(i => i.name)} onClick={() => { setStep('details'); window.scrollTo(0, 0); }}>Continue to quotation →</button></div>
     </div></section>}
-    {saved && <QuoteDoc q={saved} onNew={fresh} onCopy={() => { setForm(saved.data); setSaved(null); setStep('details'); }} />}
+    {saved && <QuoteDoc q={saved} onNew={fresh} onCopy={() => { setForm({ ...saved.data, advancePct: saved.data.advancePct ?? 70, deliveryTime: saved.data.deliveryTime ?? '2 weeks' }); setSaved(null); setStep('details'); }} />}
     {!locked && step === 'details' && <form onSubmit={submit}>
       <button type="button" onClick={() => setStep('pick')}>← Add more products</button>
       <header>
@@ -171,7 +185,9 @@ function App({ logout }: { logout: () => void }) {
       {!locked && <button type="button" className="noprint" onClick={() => set({ items: [...d.items, { name: '', qty: 1, rate: 0 }] })}>+ Item</button>}
       <section><label>Sales tax %{num(d.taxPct, taxPct => set({ taxPct }))}</label><label>Delivery (Rs){num(d.delivery, delivery => set({ delivery }))}</label></section>
       <p className="total">Subtotal: {rs(sub)}<br />Tax: {rs(tax)}<br />Delivery: {rs(d.delivery)}<br /><b>TOTAL: {rs(sub + tax + d.delivery)}</b></p>
-      <p>{d.notes}</p>
+      <section><label>Advance payment %<input type="number" required min="0" max="100" value={form.advancePct ?? ''} onChange={e => set({ advancePct: e.target.value === '' ? undefined : Number(e.target.value) })} /></label>
+        <label>Delivery time<input required maxLength={40} placeholder="e.g. 2 weeks, 10 days" value={form.deliveryTime ?? ''} onChange={e => set({ deliveryTime: e.target.value })} /></label></section>
+      <p>{terms(form)}</p>
       <p>Questions: Noman Ayaz, 0336-1080070. <b>Thank you for your business!</b></p>
       <div className="noprint">
         {!locked ? <button disabled={busy}>Save quotation</button> : <>
@@ -188,17 +204,26 @@ function Root() {
   const [msg, setMsg] = useState('');
   useEffect(() => { document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'light'; }, []);
   useEffect(() => db?.auth.onAuthStateChange((_, s) => setOk(!!s)).data.subscription.unsubscribe, []);
-  if (ok) return <App logout={() => { if (db) db.auth.signOut(); else setOk(false); }} />;
+  const logout = () => { localStorage.removeItem('loginAt'); if (db) db.auth.signOut({ scope: 'local' }); else setOk(false); };
+  useEffect(() => {
+    if (!ok) return;
+    const check = () => { if (Date.now() - Number(localStorage.getItem('loginAt') ?? 0) >= LIMIT) { setMsg('Session expired. Please sign in again.'); logout(); } };
+    check();
+    const timer = setInterval(check, 5000);
+    return () => clearInterval(timer);
+  }, [ok]);
+  if (ok) return <App logout={logout} />;
   return <div className="login"><form onSubmit={async e => {
     e.preventDefault();
     if (!db) return;
     const f = new FormData(e.currentTarget);
+    localStorage.setItem('loginAt', String(Date.now()));
     const { error } = await db.auth.signInWithPassword({ email: String(f.get('email')), password: String(f.get('password')) });
     setMsg(error ? 'Login failed. Check your email and password.' : '');
   }}><h1>MITEC Engineering</h1><p>Sign in to your workspace</p>
     <input name="email" type="email" placeholder="Email" autoComplete="username" required disabled={!db} />
     <input name="password" type="password" placeholder="Password" autoComplete="current-password" required disabled={!db} />
-    {db ? <button className="on">Sign in</button> : <><p>Database not connected. Demo mode has no password protection.</p><button type="button" className="on" onClick={() => setOk(true)}>Enter demo</button></>}
+    {db ? <button className="on">Sign in</button> : <><p>Database not connected. Demo mode has no password protection.</p><button type="button" className="on" onClick={() => { localStorage.setItem('loginAt', String(Date.now())); setOk(true); }}>Enter demo</button></>}
     <p role="alert">{msg}</p></form></div>;
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);

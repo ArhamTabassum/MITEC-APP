@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 export type Status = 'quoted' | 'confirmed' | 'production' | 'ready' | 'dispatched' | 'delivered';
 export type Item = { name: string; qty: number; rate: number };
-export type Data = { company: string; city: string; phone: string; items: Item[]; taxPct: number; delivery: number; notes: string };
+export type Data = { company: string; city: string; phone: string; items: Item[]; taxPct: number; delivery: number; notes: string; advancePct?: number; deliveryTime?: string };
 export type Quote = { id: number; date: string; valid_until: string; status: Status; data: Data };
 
 const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_ANON_KEY;
