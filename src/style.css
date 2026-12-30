@@ -98,3 +98,33 @@ form>.noprint:not(button){display:grid;gap:8px}
 .sums{width:100%;grid-template-columns:1fr auto;gap:6px}
 }
 @media screen and (max-width:700px){form>table td:nth-child(2)::before{content:"Qty";display:block;font-size:12px}form>table td:nth-child(3)::before{content:"Rate (Rs)";display:block;font-size:12px}}
+
+/* Phone: app-style cards and bottom tab bar */
+@media screen and (max-width:700px){
+main{padding:8px 12px calc(84px + env(safe-area-inset-bottom))}
+button:hover{transform:none;box-shadow:none}
+nav{animation:none!important;display:flex;background:none;border:0;padding:4px 0}
+nav b{margin-right:auto;font-size:22px}
+nav button:nth-of-type(4),nav button:nth-of-type(5){order:0;font-size:12px;min-height:36px;padding:6px 10px}
+nav button:nth-of-type(-n+3){position:fixed;bottom:0;z-index:20;width:33.34%;height:calc(60px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);border:0;border-top:1px solid var(--line);border-radius:0;background:var(--card);color:var(--text);font-size:13px;font-weight:600}
+nav button:nth-of-type(1){left:0}nav button:nth-of-type(2){left:33.33%}nav button:nth-of-type(3){left:66.66%}
+nav button.on:nth-of-type(-n+3){background:var(--card);color:var(--a);border-top:3px solid var(--a);font-weight:800}
+.sticky{bottom:calc(68px + env(safe-area-inset-bottom))}
+.scroll{border:0}
+.scroll tr:has(td:nth-child(6)){grid-template-columns:1fr auto;grid-template-areas:"num status" "name amount" "date amount" "act act";gap:4px 10px;padding:14px;border-radius:16px}
+.scroll tr:has(td:nth-child(6)) td:nth-child(1){grid-area:num}
+.scroll td:nth-child(1):has(button) button{border:0;background:none;padding:0;min-height:28px;color:var(--a);font-weight:700;font-size:13px}
+.scroll tr:has(td:nth-child(6)) td:nth-child(2){grid-area:name;font-size:17px;font-weight:700}
+.scroll tr:has(td:nth-child(6)) td:nth-child(3){grid-area:date;font-size:12px;opacity:.65}
+.scroll tr:has(td:nth-child(6)) td:nth-child(4){grid-area:amount;justify-self:end;align-self:center;font-size:17px;font-weight:800}
+.scroll tr:has(td:nth-child(6)) td:nth-child(5){grid-area:status;justify-self:end;align-self:center}
+.scroll tr:has(td:nth-child(6)) td:nth-child(6){grid-area:act;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.badge{font-size:11px;font-weight:700;padding:4px 10px}
+.scroll td select{min-height:40px;font-size:14px}.scroll button.danger{min-height:40px;border:0;background:#dc262618;font-size:13px}
+.scroll:not(:has(h3)) tr:not(:has(td:nth-child(5))){grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px}
+.scroll:not(:has(h3)) tr:not(:has(td:nth-child(5))) td:nth-child(1){font-weight:600}
+.scroll:not(:has(h3)) tr:not(:has(td:nth-child(5))) td:nth-child(2){justify-self:end;align-self:start;font-weight:800}
+.scroll:not(:has(h3)) tr:not(:has(td:nth-child(5))) td:nth-child(n+3){font-size:12px;opacity:.65}
+.scroll:not(:has(h3)) tr:not(:has(td:nth-child(5))) td:nth-child(4){justify-self:end}
+}
+@media screen and (max-width:700px){main>div:not([class]){display:flex;flex-wrap:wrap;gap:6px}main>div:not([class]) button{flex:0 0 auto;border-radius:20px;min-height:36px;padding:6px 14px}main>div:not([class]) input{flex:1 0 100%;margin-bottom:10px}}
