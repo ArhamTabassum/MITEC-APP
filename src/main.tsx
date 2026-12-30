@@ -36,9 +36,9 @@ function QuoteDoc({ q, onEdit, onCopy, onNew }: { q: Quote; onEdit: () => void; 
       {ver === history.length && <button onClick={onEdit}>Edit quotation</button>}<button onClick={onCopy}>Copy as new</button><button onClick={onNew}>New quotation</button>
     </div>
     <article className="doc">
-      <div className="doc-client">{d.company}</div>
+      <img className="doc-logo" src="/icon-512.png" alt="MITEC Engineering" />
       <div className="doc-head">
-        <div><h1>MITEC ENGINEERING</h1><i>Designing THE Future Today</i><p>Plot #71A, Shaan Chowrangi, Karachi<br /><b>Phone:</b> 0336-1080070</p></div>
+        <div><h1>MITEC ENGINEERING</h1><i>Designing The Future Today</i><p>Plot #71A, Shaan Chowrangi, Karachi<br /><b>Phone:</b> 0336-1080070</p></div>
         <div><h2>QUOTATION</h2><dl><dt>Quotation #:</dt><dd>{q.id}{ver ? ` (Rev ${ver})` : ''}</dd><dt>Date:</dt><dd>{view.date}</dd><dt>Valid until:</dt><dd>{view.valid_until}</dd><dt>Prepared by:</dt><dd>Noman Ayaz</dd></dl></div>
       </div>
       <div className="bill"><h3>BILL TO</h3><div><b>Company Name:</b> {d.company}</div>{d.city && <div><b>City:</b> {d.city}</div>}{d.phone && <div><b>Phone:</b> {d.phone}</div>}</div>
@@ -199,7 +199,7 @@ function App({ logout }: { logout: () => void }) {
       {editing && <><p className="warn">Editing quotation #{editing.id}. The current version will be kept in history.</p>
         <button type="button" onClick={() => { setSaved(editing); setEditing(null); setForm(blank()); }}>Cancel edit</button></>}
       <header>
-        <div><h1>MITEC ENGINEERING</h1><p>Designing THE Future Today<br />Plot #71A, Shaan Chowrangi, Karachi<br />0336-1080070</p></div>
+        <div><h1>MITEC ENGINEERING</h1><p>Designing The Future Today<br />Plot #71A, Shaan Chowrangi, Karachi<br />0336-1080070</p></div>
         <div><h2>Quotation</h2><p>Date: {day()}<br />Quotation #: {editing?.id ?? 'assigned on save'}<br />Valid until: {day(10)}<br />Prepared by: Noman Ayaz</p></div>
       </header>
       <section>{text('company', 'Bill to (company)')}{text('city', 'City')}{text('phone', 'Phone')}</section>
