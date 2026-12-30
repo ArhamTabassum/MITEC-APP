@@ -128,3 +128,27 @@ nav button.on:nth-of-type(-n+3){background:var(--card);color:var(--a);border-top
 .scroll:not(:has(h3)) tr:not(:has(td:nth-child(5))) td:nth-child(4){justify-self:end}
 }
 @media screen and (max-width:700px){main>div:not([class]){display:flex;flex-wrap:wrap;gap:6px}main>div:not([class]) button{flex:0 0 auto;border-radius:20px;min-height:36px;padding:6px 14px}main>div:not([class]) input{flex:1 0 100%;margin-bottom:10px}}
+
+/* Dashboard */
+@media screen{
+.hero{background:linear-gradient(125deg,#1e3a8a,#2563eb 60%,#7c3aed);color:#fff;border-radius:20px;animation:none;padding:28px;gap:16px}
+.hero small{opacity:.8;font-weight:600}.hero h1{font-size:30px;font-weight:800;margin:4px 0}.hero p{margin:0 0 16px;opacity:.9}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+.hero .hero-actions button{background:#fff;color:#1e3a8a;border:1px solid #fff;font-weight:700;border-radius:12px;width:auto}
+.hero .hero-actions button+button{background:#ffffff1f;color:#fff;border-color:#ffffff66}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.kpis div{display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.kpis span,.kpis small{font-size:12px;opacity:.7;font-weight:600}.kpis b{font-size:22px;overflow-wrap:anywhere}
+.cards{grid-template-columns:repeat(3,1fr);gap:12px;margin-top:0}
+.cards .card{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;text-align:left;padding:16px;background:var(--card);color:var(--text);border:1px solid var(--line);border-bottom:4px solid var(--c);border-radius:16px;min-width:0}
+.cards .card i{font-style:normal;font-size:20px;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.cards .card strong{font-size:30px;color:var(--text);justify-self:end}
+.cards .card span{grid-column:1/-1;font-weight:700}.cards .card small{grid-column:1/-1;font-size:12px;opacity:.7}
+}
+@media screen and (max-width:700px){
+.hero{padding:18px}.hero p{display:none}.hero h1{font-size:22px;margin-bottom:12px}
+.hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hero .hero-actions button{padding:6px;font-size:13px}
+.kpis{gap:8px}.kpis div{padding:10px 8px;border-radius:12px;align-content:start}.kpis span{font-size:11px;min-height:28px}.kpis b{font-size:14px}.kpis small{font-size:10px}
+.cards{gap:8px}.cards .card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 4px;gap:4px;border-radius:14px}
+.cards .card i{width:34px;height:34px;font-size:17px}.cards .card strong{font-size:22px;line-height:1.1}.cards .card span{font-size:11px}.cards .card small{display:none}
+}

@@ -143,13 +143,22 @@ function App({ logout }: { logout: () => void }) {
     {!db && <p className="warn noprint">Demo mode: data is saved only in this browser.</p>}
     {error && <p className="warn noprint">{error}</p>}
     {tab === 'home' && <>
-      <div className="hero"><div><h1>Welcome to MITEC</h1><p>Quotations, production and delivery in one place.</p><button onClick={fresh}>Create quotation</button></div><img src="/img/42u.jpg" alt="Server rack" /></div>
+      <div className="hero"><div>
+        <small>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+        <h1>MITEC Dashboard</h1><p>Quotations, production and delivery at a glance.</p>
+        <div className="hero-actions"><button onClick={fresh}>+ New quotation</button><button onClick={() => { setFilter('all'); setSearch(''); setTab('orders'); }}>Search orders</button></div>
+      </div><img src="/img/42u.jpg" alt="Server rack" /></div>
+      <div className="kpis">{([['Active orders', ['confirmed', 'production', 'ready', 'dispatched']], ['Awaiting confirmation', ['quoted']], ['Delivered', ['delivered']]] as [string, Status[]][]).map(([name, sts]) => {
+        const rows = quotes.filter(q => sts.includes(q.status));
+        return <div key={name}><span>{name}</span><b>{rs(rows.reduce((t, q) => t + amount(q), 0))}</b><small>{rows.length} order(s)</small></div>;
+      })}</div>
+      <h3>Order pipeline</h3>
       <div className="cards">{flow.map(st => {
         const rows = quotes.filter(q => q.status === st);
         return <button key={st} className={'card ' + st} onClick={() => { setFilter(st); setTab('orders'); }}>
-          {labels[st]}<strong>{rows.length}</strong>{rs(rows.reduce((t, q) => t + amount(q), 0))}</button>;
+          <i aria-hidden="true">{{ quoted: '📝', confirmed: '✅', production: '🏭', ready: '📦', dispatched: '🚚', delivered: '🎉' }[st]}</i>
+          <strong>{rows.length}</strong><span>{labels[st]}</span><small>{rs(rows.reduce((t, q) => t + amount(q), 0))}</small></button>;
       })}</div>
-      <p>Active orders: <b>{quotes.filter(q => q.status !== 'quoted' && q.status !== 'delivered').length}</b> · Total orders: <b>{quotes.filter(q => q.status !== 'quoted').length}</b></p>
       <h3>Recent quotations</h3>{orderList(quotes.slice(0, 5))}
       <h3>Recently quoted prices</h3>
       <div className="scroll"><table><thead><tr><th>Item</th><th>Rate</th><th>Customer</th><th>Date</th></tr></thead>
