@@ -36,3 +36,19 @@ create trigger quotes_history before update on quotes for each row execute funct
 
 -- After creating a user (Authentication > Users), allow them:
 -- insert into staff select id from auth.users where email = 'you@example.com';
+
+-- Bills (invoices). Existing project: run only this part once in the SQL editor.
+create table bills (
+  id bigint generated always as identity (start with 5099) primary key,
+  date date not null,
+  data jsonb not null check (jsonb_typeof(data->'items') = 'array' and pg_column_size(data) < 100000),
+  created_at timestamptz not null default now(),
+  owner uuid not null default auth.uid() references auth.users
+);
+alter table bills enable row level security;
+create policy own_bills on bills for all to authenticated
+  using (public.is_staff() and owner = auth.uid()) with check (public.is_staff() and owner = auth.uid());
+revoke all on bills from anon, authenticated;
+grant select, delete on bills to authenticated;
+grant insert (date, data) on bills to authenticated;
+grant update (date, data) on bills to authenticated;

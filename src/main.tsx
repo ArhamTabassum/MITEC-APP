@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { Data, Item, Quote, Status, db, list, remove, save, setStatus, update } from './store';
 import { products, image } from './products';
 import { fixedPrices } from './prices';
+import { Bills, blankBill } from './bills';
+import type { BillData } from './store';
 import './style.css';
 
 const day = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toLocaleDateString('en-CA'); };
@@ -17,7 +19,7 @@ const terms = (d: Data) => d.advancePct == null ? d.notes :
   `${d.advancePct}% payment after the confirmation of order${d.advancePct < 100 ? ', remaining before the complete delivery' : ''}. Delivery time approx. ${d.deliveryTime}. All products will be guaranteed.`;
 const LIMIT = 10 * 60 * 1000;
 
-function QuoteDoc({ q, onEdit, onCopy, onNew }: { q: Quote; onEdit: () => void; onCopy: () => void; onNew: () => void }) {
+function QuoteDoc({ q, onEdit, onCopy, onNew, onBill }: { q: Quote; onEdit: () => void; onCopy: () => void; onNew: () => void; onBill: (d: Data) => void }) {
   const history = q.history ?? [];
   const [ver, setVer] = useState(history.length);
   const view = history[ver] ?? q;
@@ -33,7 +35,7 @@ function QuoteDoc({ q, onEdit, onCopy, onNew }: { q: Quote; onEdit: () => void; 
   return <>
     <div className="noprint actions">
       <button className="on" onClick={() => window.print()}>Download PDF / Print</button>
-      {ver === history.length && <button onClick={onEdit}>Edit quotation</button>}<button onClick={onCopy}>Copy as new</button><button onClick={onNew}>New quotation</button>
+      {ver === history.length && <button onClick={onEdit}>Edit quotation</button>}<button onClick={onCopy}>Copy as new</button><button onClick={onNew}>New quotation</button><button onClick={() => onBill(d)}>Create bill</button>
     </div>
     <article className="doc">
       <img className="doc-logo" src="/icon-512.png" alt="MITEC Engineering" />
@@ -83,7 +85,16 @@ function App({ logout }: { logout: () => void }) {
   const set = (p: Partial<Data>) => setForm({ ...form, ...p });
   const setItem = (n: number, p: object) => set({ items: form.items.map((it, i) => i === n ? { ...it, ...p } : it) });
   const priceOf = (name: string) => fixedPrices[name] ?? quotes.flatMap(q => q.data.items).find(i => i.name === name)?.rate ?? 0;
-  const [tab, setTab] = useState<'home' | 'new' | 'orders'>('home');
+  const [tab, setTab] = useState<'home' | 'new' | 'orders' | 'bills'>('home');
+  const [billSeed, setBillSeed] = useState<BillData | null>(null);
+  // A bill prefilled from a quotation: customer, items, tax and delivery. The advance is left for the user to enter.
+  const toBill = (q: Data) => {
+    const s = q.items.reduce((t, i) => t + Math.round(i.qty * i.rate), 0), b = blankBill();
+    setBillSeed({ ...b, lines: b.lines.map((l, n) => ({ ...l, value: [q.company, q.city, q.phone][n] ?? '' })), items: q.items.map(i => ({ ...i })),
+      adj: [...(q.taxPct > 0 ? [{ label: `Sales tax (${q.taxPct}%)`, amount: Math.round(s * q.taxPct / 100), sign: 1 as const }] : []),
+        ...(q.delivery > 0 ? [{ label: 'Delivery', amount: q.delivery, sign: 1 as const }] : []), ...b.adj] });
+    setTab('bills');
+  };
   const [step, setStep] = useState<'pick' | 'details'>('pick');
   const [editing, setEditing] = useState<Quote | null>(null);
   const [search, setSearch] = useState('');
@@ -136,6 +147,7 @@ function App({ logout }: { logout: () => void }) {
       <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>Dashboard</button>
       <button className={tab === 'new' ? 'on' : ''} onClick={fresh}>+ New quotation</button>
       <button className={tab === 'orders' ? 'on' : ''} onClick={() => setTab('orders')}>Orders</button>
+      <button className={tab === 'bills' ? 'on' : ''} onClick={() => setTab('bills')}>Bills</button>
       <span className="space" />
       <button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '🌙 Dark' : '☀️ Light'}</button>
       <button onClick={logout}>Log out</button>
@@ -192,7 +204,7 @@ function App({ logout }: { logout: () => void }) {
         </div>)}
         <button type="button" className="on" disabled={!form.items.some(i => i.name)} onClick={() => { setStep('details'); window.scrollTo(0, 0); }}>Continue to quotation →</button></div>
     </div></section>}
-    {saved && <QuoteDoc key={`${saved.id}-${saved.history?.length ?? 0}`} q={saved} onNew={fresh}
+    {saved && <QuoteDoc key={`${saved.id}-${saved.history?.length ?? 0}`} q={saved} onNew={fresh} onBill={toBill}
       onEdit={() => { setForm({ ...saved.data, advancePct: saved.data.advancePct ?? 70, deliveryTime: saved.data.deliveryTime ?? '2 weeks' }); setEditing(saved); setSaved(null); setStep('details'); setError(''); }} onCopy={() => { setForm({ ...saved.data, advancePct: saved.data.advancePct ?? 70, deliveryTime: saved.data.deliveryTime ?? '2 weeks' }); setEditing(null); setSaved(null); setStep('details'); }} />}
     {!locked && step === 'details' && <form onSubmit={submit}>
       <button type="button" onClick={() => setStep('pick')}>← Add more products</button>
@@ -221,12 +233,13 @@ function App({ logout }: { logout: () => void }) {
       <p>{terms(form)}</p>
       <p>Questions: Noman Ayaz, 0336-1080070. <b>Thank you for your business!</b></p>
       <div className="noprint">
-        {!locked ? <button disabled={busy}>{editing ? 'Save changes' : 'Save quotation'}</button> : <>
+        {!locked ? <button className="on" disabled={busy}>{editing ? 'Save changes' : 'Save quotation'}</button> : <>
           <button type="button" onClick={() => window.print()}>Print / PDF</button>
           <button type="button" onClick={() => { fresh(); }}>New quotation</button></>}
       </div>
     </form>}
     </>}
+    <Bills active={tab === 'bills'} seed={billSeed} onSeed={() => setBillSeed(null)} />
   </main>;
 }
 

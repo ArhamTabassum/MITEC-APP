@@ -57,3 +57,41 @@ export async function update(id: number, next: Version): Promise<Quote> {
   if (error) throw error;
   return data as Quote;
 }
+
+// Bills (invoices). Every label on a bill is stored with it, so each bill can be customised.
+export type Line = { label: string; value: string };
+export type Adj = { label: string; amount: number; sign: 1 | -1 };
+export type BillData = {
+  company: string; address: string; title: string; number: string; dateLabel: string; meta: Line[];
+  billToTitle: string; lines: Line[]; forTitle: string; forText: string;
+  cols: string[]; items: Item[]; subLabel: string; adj: Adj[]; totalLabel: string; notes: string; foot: string[];
+};
+export type Bill = { id: number; date: string; data: BillData };
+
+const localBills = (): Bill[] => JSON.parse(localStorage.getItem('bills') || '[]');
+
+export async function listBills(): Promise<Bill[]> {
+  if (!db) return localBills();
+  const { data, error } = await db.from('bills').select('id,date,data').order('id', { ascending: false });
+  if (error) throw error;
+  return data as Bill[];
+}
+// id = null creates a new bill, otherwise the existing one is replaced.
+export async function saveBill(id: number | null, b: Pick<Bill, 'date' | 'data'>): Promise<Bill> {
+  if (!db) {
+    const all = localBills();
+    const row: Bill = { ...b, id: id ?? Math.max(5098, ...all.map(x => x.id)) + 1 };
+    localStorage.setItem('bills', JSON.stringify(id == null ? [row, ...all] : all.map(x => x.id === id ? row : x)));
+    return row;
+  }
+  const q = id == null ? db.from('bills').insert(b) : db.from('bills').update(b).eq('id', id);
+  const { data, error } = await q.select('id,date,data').single();
+  if (error) throw error;
+  return data as Bill;
+}
+export async function removeBill(id: number) {
+  if (!db) { localStorage.setItem('bills', JSON.stringify(localBills().filter(b => b.id !== id))); return; }
+  const { data, error } = await db.from('bills').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data.length) throw new Error('Bill was not deleted.');
+}
