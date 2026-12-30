@@ -50,3 +50,51 @@ td input{width:100%}td:nth-child(2) input{min-width:64px}
 @page{size:A4;margin:0}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}main{max-width:none;padding:12mm}.doc{padding:0;margin:0;border-radius:0;overflow:visible}}
 .picked{display:flex;gap:6px;align-items:center}.picked span{flex:1}.sticky{flex-direction:column;align-items:stretch;max-height:45vh;overflow:auto}button:disabled{opacity:.5;cursor:default}
+button.danger{color:#dc2626;border-color:#dc2626}
+
+/* Phone layout only; desktop and print are unaffected */
+@media screen and (max-width:700px){
+main{padding:8px}
+*{box-sizing:border-box}
+input,select{font-size:16px;min-height:44px;max-width:100%;margin:0}
+button{min-height:44px;margin:0}
+h1{font-size:22px}h2{font-size:19px}h3{font-size:16px;margin:16px 0 8px}
+nav{position:static;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px}
+nav b{grid-column:span 2;align-self:center;margin:0}.space{display:none}
+nav button{grid-column:span 2;font-size:13px;padding:6px 2px}
+nav button:nth-of-type(4),nav button:nth-of-type(5){order:-1}nav b{order:-2}
+.hero{padding:16px}.hero img{display:none}.hero h1{font-size:22px}.hero button{width:100%}
+.cards,.grid{grid-template-columns:1fr 1fr;gap:8px}.card{padding:12px}.card strong{font-size:26px}
+.grid{max-height:none;overflow:visible;padding:0}.product{padding:8px;font-size:13px}
+.full>div:not(.grid):not(.sticky){display:grid;gap:8px}
+.full>div>input[placeholder],.full>div>select{width:100%}
+main>div:not([class]){display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+main>div:not([class]) input{grid-column:1/-1}main>div:not([class]) button{font-size:13px;padding:6px 2px}
+.scroll{overflow:visible}.scroll thead{display:none}.scroll table,.scroll tbody{display:block;background:none}
+.scroll tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.scroll td{border:0;padding:0;overflow-wrap:anywhere}
+.scroll td:last-child:nth-child(6){grid-column:1/-1;display:flex;gap:8px}
+.scroll td:last-child:nth-child(6) select{flex:1;min-width:0}
+form{padding:12px}header,section{display:grid;gap:10px;grid-template-columns:1fr}
+form header h2{margin-top:6px}
+form>button[type=button]{width:100%;margin:6px 0}
+form>table,form>table tbody{display:block}form>table thead{display:none}
+form>table tr{display:grid;grid-template-columns:1fr 2fr;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+form>table td{border:0;padding:0;width:auto;min-width:0}form>table td.desc{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+form>table td.desc img{float:none;flex:none}form>table td.desc input{width:100%!important;min-width:0}
+form>table td:nth-child(2) input{min-width:0}
+form>table td:nth-child(4){grid-column:1;font-weight:700}form>table td:nth-child(5){text-align:right}
+.total{text-align:right;font-size:15px}
+form>.noprint:not(button){display:grid;gap:8px}
+.actions{display:grid;gap:8px}
+.sticky{bottom:6px;flex-direction:column;align-items:stretch;gap:8px;max-height:45vh;overflow:auto}
+.picked{display:grid;grid-template-columns:auto auto auto 1fr;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.picked span{grid-column:1/-1}.picked button{min-width:44px}.picked button:last-child{justify-self:end}
+.sticky>button{flex:none}
+.doc{padding:12px;font-size:12px}.doc h1{font-size:19px}.doc-head{display:grid}
+.doc dl{justify-content:start}.doc dd{text-align:left}
+.doc table{table-layout:auto}.doc th,.doc td{padding:5px 3px;font-size:11px}.doc th:first-child,.doc td:first-child{display:none}
+.doc td img{display:none}.doc td:nth-child(3){width:auto}
+.sums{width:100%;grid-template-columns:1fr auto;gap:6px}
+}
+@media screen and (max-width:700px){form>table td:nth-child(2)::before{content:"Qty";display:block;font-size:12px}form>table td:nth-child(3)::before{content:"Rate (Rs)";display:block;font-size:12px}}
