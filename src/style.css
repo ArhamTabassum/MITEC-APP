@@ -152,3 +152,29 @@ nav button.on:nth-of-type(-n+3){background:var(--card);color:var(--a);border-top
 .cards{gap:8px}.cards .card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 4px;gap:4px;border-radius:14px}
 .cards .card i{width:34px;height:34px;font-size:17px}.cards .card strong{font-size:22px;line-height:1.1}.cards .card span{font-size:11px}.cards .card small{display:none}
 }
+
+/* Order pipeline: production line (replaces the icon cards) */
+@media screen{
+.cards{counter-reset:stage;grid-template-columns:repeat(6,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 0 16px;margin-top:8px}
+.cards .card{counter-increment:stage;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px;min-width:0;text-align:center;background:none;border:0;border-radius:12px;color:var(--text)}
+.cards .card i{display:none}
+/* stage number on the line */
+.cards .card::before{content:counter(stage);position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;margin-bottom:8px;border-radius:50%;border:3px solid var(--c);background:var(--card);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 18%,var(--card));font-weight:800;font-size:15px}
+/* line to the next stage */
+.cards .card::after{content:"";position:absolute;top:18px;left:50%;width:100%;height:4px;background:linear-gradient(90deg,var(--c),var(--next))}
+.cards .card:last-child::after{display:none}
+.quoted{--next:#7c3aed}.confirmed{--next:#d97706}.production{--next:#0d9488}.ready{--next:#db2777}.dispatched{--next:#16a34a}
+.cards .card strong{order:1;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.cards .card span{order:2;font-size:13px;font-weight:700}
+.cards .card small{order:3;font-size:12px;opacity:.65}
+}
+/* Phone: the line runs top to bottom */
+@media screen and (max-width:700px){
+.cards{grid-template-columns:1fr;padding:6px 12px}
+.cards .card{display:grid;grid-template-columns:36px 1fr auto;column-gap:14px;align-items:center;text-align:left;padding:10px 0;border-radius:0}
+.cards .card::before{grid-column:1;grid-row:1/3;width:34px;height:34px;margin:0;box-sizing:border-box;font-size:13px;box-shadow:none}
+.cards .card::after{top:50%;left:16px;width:4px;height:100%;background:linear-gradient(var(--c),var(--next))}
+.cards .card span{grid-column:2;grid-row:1;font-size:14px}
+.cards .card small{display:block;grid-column:2;grid-row:2}
+.cards .card strong{grid-column:3;grid-row:1/3;font-size:24px}
+}
