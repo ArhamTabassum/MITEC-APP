@@ -98,13 +98,10 @@ function App({ logout }: { logout: () => void }) {
     <tbody>{rows.map(q => <tr key={q.id}>
       <td><button onClick={() => open(q)}>#{q.id}</button></td><td>{q.data.company}</td><td>{q.date}</td><td>{rs(amount(q))}</td>
       <td><span className={'badge ' + q.status}>{labels[q.status]}</span></td>
-      <td><select value="" disabled={busy} aria-label={`Change status of #${q.id}`} onChange={e => {
+      <td><select value={q.status} disabled={busy} aria-label={`Change status of #${q.id}`} onChange={e => {
         const next = e.target.value as Status;
         if (window.confirm(`Change #${q.id} from ${labels[q.status]} to ${labels[next]}?`)) run(() => setStatus(q.id, next));
-      }}><option value="" disabled>Change status</option>
-        {flow.indexOf(q.status) < flow.length - 1 && <option value={flow[flow.indexOf(q.status) + 1]}>Move to {labels[flow[flow.indexOf(q.status) + 1]]}</option>}
-        {flow.indexOf(q.status) > 0 && <option value={flow[flow.indexOf(q.status) - 1]}>Back to {labels[flow[flow.indexOf(q.status) - 1]]}</option>}
-      </select></td>
+      }}>{flow.map(st => <option key={st} value={st}>{labels[st]}</option>)}</select></td>
     </tr>)}</tbody></table></div>;
   const submit = (e: FormEvent) => { e.preventDefault(); run(async () => setSaved(await save({ date: day(), valid_until: day(10), data: form }))); };
   const text = (k: 'company' | 'city' | 'phone', label: string) =>

@@ -20,14 +20,5 @@ grant select on quotes to authenticated;
 grant insert (date, valid_until, data) on quotes to authenticated;
 grant update (status) on quotes to authenticated;
 
--- Status can move one step forward or back.
-create function check_status() returns trigger language plpgsql as $$
-declare f text[] := array['quoted','confirmed','production','ready','dispatched','delivered'];
-begin
-  if abs(array_position(f, new.status) - array_position(f, old.status)) <> 1 then raise exception 'Invalid status change'; end if;
-  return new;
-end $$;
-create trigger quotes_status before update on quotes for each row execute function check_status();
-
 -- After creating a user (Authentication > Users), allow them:
 -- insert into staff select id from auth.users where email = 'you@example.com';
