@@ -217,8 +217,7 @@ nav button.on:nth-of-type(-n+4){background:var(--card);color:var(--a);border-top
 /* Bills: the document. Same layout as the "Mitec Bill" sheet; white paper in both themes. */
 .inv{--ink:#1f497d;background:#fff;color:#222;border-radius:8px;padding:24px;margin:12px auto 0;max-width:860px;font-size:14px;line-height:1.45}
 .inv-banner{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:150px;padding:14px 20px;color:#fff}
-.inv-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.inv-banner::before{content:"";position:absolute;inset:0;z-index:1;background:#04142e59}
-.inv-banner div{z-index:2}
+.inv-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .inv-banner div{position:relative}
 .inv-co{font:29px Constantia,Georgia,serif}.inv-addr{font-size:13px;max-width:420px}
 .pre{white-space:pre-line}
@@ -287,3 +286,9 @@ nav button.on:nth-of-type(-n+4){background:var(--card);color:var(--a);border-top
 .inv.edit .inv-sums{grid-template-columns:1fr;width:100%}.inv.edit .inv-sums span{border:0;padding:8px 8px 2px}.inv.edit .inv-sums b{padding:4px 8px 10px}.inv.edit .inv-sums b.tot{padding:6px 12px 12px}.inv.edit .inv-parties .inv-line b{font-size:inherit}
 .inv .x{width:44px;height:44px}.inv .add{width:100%;margin:8px 0 0}.inv-adds{display:grid}
 }
+
+/* Bills: product list under the item name box */
+.pick{position:relative}
+.pick-list{position:absolute;left:0;right:0;top:100%;z-index:30;max-height:240px;overflow:auto;margin-top:2px;padding:4px;background:#fff;border:1px solid #8aa0c2;border-radius:8px;box-shadow:0 8px 24px #0004}
+.pick-list button{display:block;width:100%;min-height:0;margin:0;padding:11px 10px;border:0;border-radius:6px;background:none;color:#222;font:inherit;text-align:left}
+.pick-list button:hover,.pick-list button:active{transform:none;box-shadow:none;background:#eef3fb}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Adj, Bill, BillData, Line, listBills, removeBill, saveBill } from './store';
 import { products } from './products';
+import { printDoc } from './pdf';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 const rs = (n: number) => 'Rs ' + Math.round(n).toLocaleString('en-PK');
@@ -20,6 +21,19 @@ const totalOf = (d: BillData) => subOf(d) + d.adj.reduce((s, a) => s + a.sign * 
 const numberOf = (b: { id?: number; data: BillData }) => b.data.number || (b.id ? String(b.id) : '');
 
 type Draft = { id: number | null; date: string; data: BillData };
+
+// Item name box with its own product list. The browser's built-in list does not open on phones.
+function ItemName({ value, label, on }: { value: string; label: string; on: (s: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const typed = value.trim().toLowerCase();
+  const found = typed && !products.some(p => p.toLowerCase() === typed) ? products.filter(p => p.toLowerCase().includes(typed)) : products;
+  return <div className="pick">
+    <input value={value} aria-label={label} placeholder="Choose or type an item" autoComplete="off" onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 200)}
+      onChange={e => { on(e.target.value); setOpen(true); }} />
+    {open && found.length > 0 && <div className="pick-list">{found.map(p =>
+      <button type="button" key={p} onMouseDown={e => e.preventDefault()} onClick={() => { on(p); setOpen(false); }}>{p}</button>)}</div>}
+  </div>;
+}
 
 function BillDoc({ b, edit, set }: { b: Draft; edit: boolean; set: (p: Partial<BillData>, date?: string) => void }) {
   const d = b.data;
@@ -63,15 +77,14 @@ function BillDoc({ b, edit, set }: { b: Draft; edit: boolean; set: (p: Partial<B
     <div className="inv-table">
       <div className="inv-row inv-th">{d.cols.map((c, n) => <span key={n}>{text(c, v => set({ cols: d.cols.map((o, i) => i === n ? v : o) }), 'Column heading')}</span>)}{edit && <span />}</div>
       {d.items.map((it, n) => <div className="inv-row" key={n}>
-        <span>{edit ? <input list="bill-products" value={it.name} aria-label={d.cols[0]} placeholder="Choose or type an item" onChange={e => set({ items: at(d.items, n, { name: e.target.value }) })} /> : it.name}</span>
+        <span>{edit ? <ItemName value={it.name} label={d.cols[0]} on={name => set({ items: at(d.items, n, { name }) })} /> : it.name}</span>
         <span>{edit ? <><small>{d.cols[1]}</small>{num(it.rate, rate => set({ items: at(d.items, n, { rate }) }), d.cols[1])}</> : rs(it.rate)}</span>
         <span>{edit ? <><small>{d.cols[2]}</small>{num(it.qty, qty => set({ items: at(d.items, n, { qty }) }), d.cols[2])}</> : it.qty}</span>
         <span>{edit && <small>{d.cols[3]}</small>}<b>{rs(it.qty * it.rate)}</b></span>
         {edit && <span>{d.items.length > 1 && x('Remove item', () => set({ items: drop(d.items, n) }))}</span>}
       </div>)}
     </div>
-    {edit && <><datalist id="bill-products">{products.map(p => <option key={p} value={p} />)}</datalist>
-      <button type="button" className="add noprint" onClick={() => set({ items: [...d.items, { name: '', qty: 1, rate: 0 }] })}>+ Add item</button></>}
+    {edit && <button type="button" className="add noprint" onClick={() => set({ items: [...d.items, { name: '', qty: 1, rate: 0 }] })}>+ Add item</button>}
 
     <div className="inv-sums">
       <span>{text(d.subLabel, subLabel => set({ subLabel }), 'Subtotal label')}</span><b>{rs(subOf(d))}</b>
@@ -135,7 +148,7 @@ export function Bills({ active, seed, onSeed }: { active: boolean; seed: BillDat
   </>;
 
   if (open) return <>
-    <div className="noprint actions"><button className="on" onClick={() => window.print()}>Download PDF / Print</button>
+    <div className="noprint actions"><button className="on" onClick={() => printDoc('.inv')}>Download PDF / Print</button>
       <button onClick={() => start(open.data, open.id, open.date)}>Edit bill</button>
       <button onClick={() => start({ ...open.data, number: '' })}>Copy as new</button>
       <button onClick={back}>← All bills</button>

@@ -4,6 +4,7 @@ import { Data, Item, Quote, Status, db, list, remove, save, setStatus, update } 
 import { products, image } from './products';
 import { fixedPrices } from './prices';
 import { Bills, blankBill } from './bills';
+import { printDoc } from './pdf';
 import type { BillData } from './store';
 import './style.css';
 
@@ -34,7 +35,7 @@ function QuoteDoc({ q, onEdit, onCopy, onNew, onBill }: { q: Quote; onEdit: () =
   }, [q, ver]);
   return <>
     <div className="noprint actions">
-      <button className="on" onClick={() => window.print()}>Download PDF / Print</button>
+      <button className="on" onClick={() => printDoc('.doc')}>Download PDF / Print</button>
       {ver === history.length && <button onClick={onEdit}>Edit quotation</button>}<button onClick={onCopy}>Copy as new</button><button onClick={onNew}>New quotation</button><button onClick={() => onBill(d)}>Create bill</button>
     </div>
     <article className="doc">
