@@ -9,18 +9,35 @@ const MM = PAGE_W / 210;           // CSS px per mm
 const MARGIN = 12;                 // mm, same as the print stylesheet
 const PAGE_H = (297 - 2 * MARGIN) * MM; // usable height of one page, px
 
+// True when the picture has nothing on it. iPhones hand back an empty canvas, without any error, when they run short of canvas memory.
+function isBlank(canvas: HTMLCanvasElement) {
+  if (canvas.width < 10 || canvas.height < 10) return true;
+  const small = document.createElement('canvas');
+  small.width = small.height = 48;
+  const ctx = small.getContext('2d', { willReadFrequently: true })!;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 48, 48);
+  ctx.drawImage(canvas, 0, 0, 48, 48);
+  const px = ctx.getImageData(0, 0, 48, 48).data;
+  let blank = true;
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 20 && (px[i] < 235 || px[i + 1] < 235 || px[i + 2] < 235)) { blank = false; break; }
+  free(small);
+  return blank;
+}
+// iPhones keep the memory of a canvas until it is shrunk, and stop drawing once too much is held.
+const free = (c: HTMLCanvasElement) => { c.width = c.height = 0; };
+
 async function makePdf(el: HTMLElement, name: string): Promise<File> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
   let breaks: number[] = [];
-  const canvas = await html2canvas(el, {
-    scale: 2, backgroundColor: '#ffffff', windowWidth: PAGE_W, windowHeight: 1123, logging: false,
+  const draw = (scale: number) => html2canvas(el, {
+    scale, backgroundColor: '#ffffff', windowWidth: PAGE_W, windowHeight: 1123, logging: false,
     onclone: (doc, clone) => {
       // Lay the copy out exactly like print: apply every @media print rule of the app as a normal rule.
       let css = '';
       for (const sheet of Array.from(document.styleSheets)) {
         let rules: CSSRuleList;
         try { rules = sheet.cssRules; } catch { continue; }
-        for (const r of Array.from(rules)) if (r instanceof CSSMediaRule && r.conditionText.trim() === 'print') css += Array.from(r.cssRules).map(x => x.cssText).join('\n');
+        for (const r of Array.from(rules)) if (r instanceof CSSMediaRule && r.media.mediaText.trim() === 'print') css += Array.from(r.cssRules).map(x => x.cssText).join('\n');
       }
       doc.head.appendChild(doc.createElement('style')).textContent = css + '\nmain>*{animation:none!important}';
       doc.documentElement.dataset.theme = 'light';
@@ -30,23 +47,29 @@ async function makePdf(el: HTMLElement, name: string): Promise<File> {
         .map(n => n.getBoundingClientRect().bottom - top).sort((a, b) => a - b);
     },
   });
-  const scale = 2, total = canvas.height / scale, width = canvas.width / scale;
+  // Sharp first; if the phone returns an empty picture, once more at half the memory. Never hand out an empty PDF.
+  let scale = 2, canvas = await draw(scale);
+  if (isBlank(canvas)) { free(canvas); scale = 1; canvas = await draw(scale); }
+  if (isBlank(canvas)) { free(canvas); throw new Error('empty picture'); }
+  const total = canvas.height / scale, width = canvas.width / scale;
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
-  for (let pos = 0, page = 0; pos < total - 1; page++) {
-    let end = total;
-    if (total - pos > PAGE_H) {
-      const fit = breaks.filter(b => b > pos + PAGE_H / 3 && b <= pos + PAGE_H);
-      end = fit.length ? fit[fit.length - 1] + 1 : pos + PAGE_H;
+  const part = document.createElement('canvas');
+  try {
+    for (let pos = 0, page = 0; pos < total - 1; page++) {
+      let end = total;
+      if (total - pos > PAGE_H) {
+        const fit = breaks.filter(b => b > pos + PAGE_H / 3 && b <= pos + PAGE_H);
+        end = fit.length ? fit[fit.length - 1] + 1 : pos + PAGE_H;
+      }
+      part.width = canvas.width; part.height = Math.round((end - pos) * scale);
+      const ctx = part.getContext('2d')!;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
+      ctx.drawImage(canvas, 0, Math.round(pos * scale), canvas.width, part.height, 0, 0, part.width, part.height);
+      if (page) pdf.addPage();
+      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, MARGIN, width / MM, (end - pos) / MM);
+      pos = end;
     }
-    const part = document.createElement('canvas');
-    part.width = canvas.width; part.height = Math.round((end - pos) * scale);
-    const ctx = part.getContext('2d')!;
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
-    ctx.drawImage(canvas, 0, Math.round(pos * scale), canvas.width, part.height, 0, 0, part.width, part.height);
-    if (page) pdf.addPage();
-    pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, MARGIN, width / MM, (end - pos) / MM);
-    pos = end;
-  }
+  } finally { free(part); free(canvas); }
   return new File([pdf.output('blob')], name + '.pdf', { type: 'application/pdf' });
 }
 
