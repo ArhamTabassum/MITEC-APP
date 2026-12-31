@@ -247,7 +247,7 @@ nav button.on:nth-of-type(-n+4){background:var(--card);color:var(--a);border-top
 .inv.edit .inv-banner input,.inv.edit .inv-banner textarea,.inv.edit .inv-th input{background:#0003;border-color:#fff9;color:#fff}
 .inv.edit .inv-banner input:focus,.inv.edit .inv-banner textarea:focus,.inv.edit .inv-th input:focus{background:#0006;outline-color:#fff}
 .inv.edit ::placeholder{color:#7b8698;opacity:1}.inv.edit .inv-banner ::placeholder{color:#fffa}
-.inv.edit .inv-line{align-items:center;margin-bottom:6px}.inv.edit .inv-line span{flex:1}.inv.edit .inv-line b input{font-weight:400}
+.inv.edit .inv-line{align-items:center;margin-bottom:6px}.inv.edit .inv-line span{flex:1}.inv.edit .inv-line b input{font-weight:400;color:#5b6b85;background:#f7f8fa;border-color:#c5cedc}.inv.edit .inv-line span input{background:#fff;border:1px solid #8aa0c2}
 .inv.edit .inv-row{grid-template-columns:minmax(0,1fr) 110px 110px 120px 40px}.inv.edit .inv-row>span{padding:6px}
 .inv.edit .inv-row input{text-align:inherit}
 .inv.edit .inv-sums{grid-template-columns:1fr 54%;width:72%}.inv.edit .inv-sums span,.inv.edit .inv-sums b{padding:6px 8px}.inv.edit .inv-sums select{width:auto;flex:none}
@@ -264,14 +264,14 @@ nav button.on:nth-of-type(-n+4){background:var(--card);color:var(--a);border-top
 .inv-banner{min-height:96px;padding:10px 12px}.inv-co{font-size:20px}.inv-addr{font-size:11px}
 .inv-h{font-size:20px;margin-top:14px}
 .inv-parties{gap:12px;margin-bottom:18px}
-.inv-row{grid-template-columns:minmax(0,1fr) 62px 34px 72px}.inv-row>span{padding:7px 3px}.inv-row>span:first-child{padding-left:8px}
+.inv-row{grid-template-columns:minmax(0,1fr) 72px 54px 78px}.inv-row>span{padding:7px 3px}.inv:not(.edit) .inv-row>span:not(:first-child){white-space:nowrap;overflow-wrap:normal}.inv-row>span:first-child{padding-left:8px}
 .inv-th{font-size:11px}
 .inv-sums{width:100%;margin-top:18px}.inv-sums span,.inv-sums b{padding:9px 12px}.inv-sums .tot{font-size:14px}.inv-sums b.tot{font-size:17px}.inv-parties>div{padding:10px 10px 12px}.inv-parties .inv-line{display:block}.inv-parties .inv-line b{display:block;font-size:10px}.inv-parties .inv-line:first-of-type span{font-size:15px}.inv-foot{font-size:11px}.inv-foot div:last-child{font-size:15px}
 /* edit on a phone: one card per item, full-width fields */
 .inv.edit{font-size:14px}
 .inv.edit input,.inv.edit textarea,.inv.edit select{font-size:16px;padding:8px 10px}
 .inv.edit .inv-parties{grid-template-columns:1fr}
-.inv.edit .inv-line{display:grid;grid-template-columns:1fr auto;gap:6px}.inv.edit .inv-line b{grid-column:1/-1}.inv.edit .inv-line b input.fit{width:100%}
+.inv.edit .inv-line{display:grid;grid-template-columns:32% 1fr auto;gap:6px}.inv.edit .inv-line b{min-width:0}.inv.edit .inv-line b input.fit{width:100%;padding:8px 6px}
 .inv.edit .inv-line:has(input[type=date]){grid-template-columns:auto 1fr}.inv.edit .inv-line:has(input[type=date]) b{grid-column:auto}
 .inv.edit .inv-table{border:0}
 .inv.edit .inv-th{grid-template-columns:1fr 1fr;gap:6px;padding:8px;border-radius:10px}.inv.edit .inv-th>span{padding:0}.inv.edit .inv-th>span:last-child{display:none}

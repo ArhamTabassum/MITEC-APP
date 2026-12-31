@@ -36,7 +36,7 @@ function BillDoc({ b, edit, set }: { b: Draft; edit: boolean; set: (p: Partial<B
   const lines = (key: 'meta' | 'lines', what: string) => <>
     {d[key].map((l, n) => (edit || l.value) && <div className="inv-line" key={n}>
       <b>{text(l.label, label => set({ [key]: at<Line>(d[key], n, { label }) }), 'Label', true)}</b>
-      <span>{text(l.value, value => set({ [key]: at<Line>(d[key], n, { value }) }), 'Value')}</span>
+      <span>{text(l.value, value => set({ [key]: at<Line>(d[key], n, { value }) }), 'Type ' + (l.label.replace(/[\s:|-]+$/, '').toLowerCase() || 'value') + ' here')}</span>
       {edit && x('Remove line', () => set({ [key]: drop(d[key], n) }))}
     </div>)}
     {edit && <button type="button" className="add noprint" onClick={() => set({ [key]: [...d[key], { label: '', value: '' }] })}>+ {what}</button>}
