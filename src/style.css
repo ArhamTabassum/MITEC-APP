@@ -217,7 +217,8 @@ nav button.on:nth-of-type(-n+4){background:var(--card);color:var(--a);border-top
 /* Bills: the document. Same layout as the "Mitec Bill" sheet; white paper in both themes. */
 .inv{--ink:#1f497d;background:#fff;color:#222;border-radius:8px;padding:24px;margin:12px auto 0;max-width:860px;font-size:14px;line-height:1.45}
 .inv-banner{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:150px;padding:14px 20px;color:#fff}
-.inv-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.8) contrast(1.2)}
+.inv-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.inv-banner::before{content:"";position:absolute;inset:0;z-index:1;background:#04142e59}
+.inv-banner div{z-index:2}
 .inv-banner div{position:relative}
 .inv-co{font:29px Constantia,Georgia,serif}.inv-addr{font-size:13px;max-width:420px}
 .pre{white-space:pre-line}
@@ -256,7 +257,9 @@ nav button.on:nth-of-type(-n+4){background:var(--card);color:var(--a);border-top
 .inv .x{flex:none;width:32px;height:32px;min-height:0;padding:0;margin:0;border:0;border-radius:8px;background:#dc262618;color:#dc2626}
 .inv .add{margin:8px 8px 0 0;padding:7px 12px;border:1px dashed #2563eb;border-radius:8px;background:#fff;color:#2563eb;font-weight:600}
 .inv-adds{text-align:right}
-@media print{.inv{padding:0;margin:0;max-width:none;border-radius:0}.inv.edit input,.inv.edit textarea,.inv.edit select{border:0;background:none;padding:0}}
+/* Print: compact, so a normal bill stays on one page even at the narrow width phones print at */
+@media print{main:has(.inv){padding-bottom:0}.inv{font-size:13px}.inv-banner{min-height:112px}.inv-co{font-size:26px}.inv-h{margin-top:12px}.inv-parties{margin:12px 0 16px}.inv-parties>div{padding:8px 14px 10px}.inv-row>span{padding:7px 10px}.inv-sums{margin-top:14px;min-width:240px}.inv-sums span,.inv-sums b{padding:8px 14px}.inv-sums b,.inv-sums .tot{white-space:nowrap}.inv-foot{margin-top:20px;padding-top:10px}
+.inv{padding:0;margin:0;max-width:none;border-radius:0}.inv.edit input,.inv.edit textarea,.inv.edit select{border:0;background:none;padding:0}}
 
 @media screen and (max-width:700px){
 .bill-list{grid-template-columns:1fr}
